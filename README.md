@@ -14,7 +14,7 @@ you pick in the app's settings.
 3. Pick a workout, then a sport type. Your default for that Pebble workout type
    is first, then your favorites, then **More types…** with every type.
 4. The phone uploads it. The watch vibrates when it's done, and exported
-   workouts are marked `Sent` in the list.
+   workouts are shown in gray with a check mark.
 
 The watch keeps per-minute history for about a week, so export within a few days.
 

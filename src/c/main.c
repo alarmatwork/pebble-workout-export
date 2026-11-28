@@ -305,12 +305,14 @@ static void prv_list_draw(GContext *gctx, const Layer *cell, MenuIndex *index, v
   const Workout *w = &s_workouts[index->row];
   char title[40];
   char when[24];
-  char subtitle[40];
   prv_workout_title(w, title, sizeof(title));
   strftime(when, sizeof(when), clock_is_24h_style() ? "%a %d %b %H:%M" : "%a %d %b %I:%M%p",
            localtime(&w->start));
-  snprintf(subtitle, sizeof(subtitle), "%s%s", w->exported ? "Sent * " : "", when);
-  ui_draw_row(gctx, cell, title, subtitle);
+  if (w->exported) {
+    ui_draw_done_row(gctx, cell, title, when);
+  } else {
+    ui_draw_row(gctx, cell, title, when);
+  }
 }
 
 static int16_t prv_list_height(MenuLayer *menu, MenuIndex *index, void *ctx) {

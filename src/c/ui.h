@@ -8,6 +8,8 @@ int16_t ui_row_height(bool has_subtitle);
 int16_t ui_header_height(void);
 
 void ui_draw_row(GContext *gctx, const Layer *cell, const char *title, const char *subtitle);
+// A finished row: lighter text and a check mark on the right.
+void ui_draw_done_row(GContext *gctx, const Layer *cell, const char *title, const char *subtitle);
 void ui_draw_header(GContext *gctx, const Layer *cell, const char *text);
 
 // Colors for a menu: high-contrast selection.
