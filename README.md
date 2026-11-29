@@ -32,7 +32,7 @@ is running, the watch asks which one to keep.
 
 Install it from the
 [Pebble app store](https://apps.repebble.com/c000e1fd8c424cf79ae4e8ce). That's
-the official download, and it updates automatically.
+the official download.
 
 You can also download a `.pbw` from
 [Releases](https://github.com/alarmatwork/pebble-workout-export/releases)
