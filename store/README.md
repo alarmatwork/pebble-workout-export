@@ -9,6 +9,21 @@ Files to upload at the Pebble developer dashboard (https://developer.rePebble.co
 | `banner_720x320.png` | Banner, 720×320 |
 | `screenshots/<platform>_*.png` | Up to 5 screenshots per platform, exact display size |
 
+Screenshot names start with the platform name. Upload each to its platform:
+
+| Prefix | Watches | Size | Screen |
+| --- | --- | --- | --- |
+| `basalt_` | Pebble Time, Pebble Time Steel | 144×168 | Color, rectangular |
+| `chalk_` | Pebble Time Round | 180×180 | Color, round |
+| `diorite_` | Pebble 2 (SE and HR) | 144×168 | Black and white, rectangular |
+| `flint_` | Pebble 2 Duo | 144×168 | Black and white, rectangular |
+| `emery_` | Pebble Time 2 | 200×228 | Color, rectangular |
+| `gabbro_` | Pebble Round 2 | 260×260 | Color, round |
+
+Each has three: `_1_list` (workout list), `_2_sport` (sport type picker) and
+`_3_done` (upload finished). The original Pebble and Pebble Steel (`aplite`)
+aren't supported; they have no heart rate or Health API.
+
 Screenshots come from a build with sample workouts:
 
 ```sh
