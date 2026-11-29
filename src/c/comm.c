@@ -170,6 +170,10 @@ static void prv_inbox_received(DictionaryIterator *iter, void *context) {
     if (hide_walks) {
       settings->hide_auto_walks = hide_walks->value->int32 != 0;
     }
+    Tuple *show_exported = dict_find(iter, MESSAGE_KEY_ShowExported);
+    if (show_exported) {
+      settings->show_exported = show_exported->value->int32 != 0;
+    }
     settings_save();
     if (s_on_settings) {
       s_on_settings();

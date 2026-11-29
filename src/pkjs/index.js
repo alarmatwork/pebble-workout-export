@@ -61,6 +61,7 @@ function sendSettings() {
     DefaultWalk: settings.defaults.walk,
     DefaultWorkout: settings.defaults.workout,
     HideAutoWalks: settings.hideAutoWalks ? 1 : 0,
+    ShowExported: settings.showExported ? 1 : 0,
     StravaConnected: isConnected(settings, tokens) ? 1 : 0
   });
 }
@@ -160,6 +161,9 @@ function applySettings(update) {
   if (update.hideAutoWalks !== undefined) {
     settings.hideAutoWalks = !!update.hideAutoWalks;
   }
+  if (update.showExported !== undefined) {
+    settings.showExported = !!update.showExported;
+  }
   if (update.destination === 'intervals' || update.destination === 'strava') {
     settings.destination = update.destination;
   }
@@ -232,7 +236,8 @@ Pebble.addEventListener('showConfiguration', function () {
     callbackUrl: settings.callbackUrl,
     favorites: settings.favorites,
     defaults: settings.defaults,
-    hideAutoWalks: settings.hideAutoWalks
+    hideAutoWalks: settings.hideAutoWalks,
+    showExported: settings.showExported
   };
   Pebble.openURL(configPage.build({
     sports: SPORTS,

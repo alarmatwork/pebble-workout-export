@@ -100,6 +100,7 @@ var PAGE_SCRIPT = function () {
       favorites: favorites.slice(),
       defaults: { run: $('def-run').value, walk: $('def-walk').value, workout: $('def-workout').value },
       hideAutoWalks: $('hide-auto-walks').checked,
+      showExported: $('show-exported').checked,
       clientId: $('client-id').value.trim(),
       callbackUrl: $('callback-url').value.trim()
     };
@@ -136,6 +137,7 @@ var PAGE_SCRIPT = function () {
   fillSelect($('def-walk'), data.settings.defaults.walk);
   fillSelect($('def-workout'), data.settings.defaults.workout);
   $('hide-auto-walks').checked = !!data.settings.hideAutoWalks;
+  $('show-exported').checked = !!data.settings.showExported;
   $('client-id').value = data.settings.clientId;
   $('callback-url').value = data.settings.callbackUrl;
   if (data.hasSecret) $('client-secret').placeholder = 'Saved (leave empty to keep)';
@@ -271,6 +273,9 @@ function build(options) {
     '<label for="def-walk">Pebble Walk</label><select id="def-walk"></select>' +
     '<label for="def-workout">Pebble Open Workout</label><select id="def-workout"></select></section>' +
     '<section><h2>Workout list</h2>' +
+    '<p class="muted">Shows the last 10 workouts that are not exported yet.</p>' +
+    '<label class="choice"><input type="checkbox" id="show-exported"> Also show exported workouts</label>' +
+    '<p class="muted">Lists everything from the last 7 days, so you can export a workout again.</p>' +
     '<label class="choice"><input type="checkbox" id="hide-auto-walks"> Hide walks the watch detected on its own</label>' +
     '<p class="muted">Shows only walks recorded with the Workout app.</p></section>' +
     '<details id="api" class="strava-extra"><summary>Strava API app</summary>' +

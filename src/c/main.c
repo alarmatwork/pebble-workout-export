@@ -360,12 +360,14 @@ static int16_t prv_list_header_height(MenuLayer *menu, uint16_t section, void *c
 
 static void prv_list_draw_header(GContext *gctx, const Layer *cell, uint16_t section, void *ctx) {
   ui_draw_header(gctx, cell,
-      (settings_get()->strava_connected || DEMO_MODE) ? "Recent workouts" : "Not set up");
+      !(settings_get()->strava_connected || DEMO_MODE) ? "Not set up"
+      : (settings_get()->show_exported || DEMO_MODE) ? "Recent workouts" : "Not exported");
 }
 
 static void prv_list_draw(GContext *gctx, const Layer *cell, MenuIndex *index, void *ctx) {
   if (s_workout_count == 0) {
-    ui_draw_row(gctx, cell, "No workouts", "in the last 7 days");
+    ui_draw_row(gctx, cell, settings_get()->show_exported ? "No workouts" : "No new workouts",
+                "in the last 7 days");
     return;
   }
   const Workout *w = &s_workouts[index->row];
@@ -434,7 +436,7 @@ static void prv_push_list_window(void) {
 }
 
 static void prv_on_settings(void) {
-  // Settings can change which workouts are listed (hide automatic walks).
+  // Settings can change which workouts are listed.
   if (s_list_menu) {
     prv_reload_workouts();
   }

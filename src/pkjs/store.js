@@ -11,7 +11,8 @@ var DEFAULT_SETTINGS = {
   callbackUrl: DEFAULT_CALLBACK_URL,
   favorites: ['Run', 'Walk', 'Ride', 'Hike', 'WeightTraining', 'Workout'],
   defaults: { run: 'Run', walk: 'Walk', workout: 'Workout' },
-  hideAutoWalks: false
+  hideAutoWalks: false,
+  showExported: false
 };
 
 function read(key) {

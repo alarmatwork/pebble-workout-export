@@ -21,6 +21,10 @@ int workouts_load(Workout *out, int max) {
   static CachedSession sessions[SESSION_CACHE_MAX];
   int total = session_cache_load(sessions, SESSION_CACHE_MAX);
   time_t oldest = time(NULL) - WORKOUT_LOOKBACK_DAYS * SECONDS_PER_DAY;
+  bool show_exported = settings_get()->show_exported;
+  if (!show_exported && max > WORKOUT_NEW_MAX_COUNT) {
+    max = WORKOUT_NEW_MAX_COUNT;
+  }
   int count = 0;
   for (int i = 0; i < total && count < max; i++) {
     const CachedSession *s = &sessions[i];
@@ -30,11 +34,15 @@ int workouts_load(Workout *out, int max) {
     if (settings_get()->hide_auto_walks && s->code == 2 && workouts_is_auto_detected((time_t)s->start)) {
       continue;
     }
+    bool exported = workouts_is_exported((time_t)s->start);
+    if (exported && !show_exported) {
+      continue;
+    }
     out[count++] = (Workout){
         .start = (time_t)s->start,
         .end = (time_t)s->start + s->minutes * 60,
         .activity = prv_activity(s->code),
-        .exported = workouts_is_exported((time_t)s->start),
+        .exported = exported,
     };
   }
   return count;
