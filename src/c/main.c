@@ -434,8 +434,9 @@ static void prv_push_list_window(void) {
 }
 
 static void prv_on_settings(void) {
+  // Settings can change which workouts are listed (hide automatic walks).
   if (s_list_menu) {
-    menu_layer_reload_data(s_list_menu);
+    prv_reload_workouts();
   }
 }
 

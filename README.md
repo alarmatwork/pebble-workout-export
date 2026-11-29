@@ -93,7 +93,11 @@ Heart rate is one reading per minute, because that is what Pebble Health stores.
 ## Notes
 
 - Runs and walks that the watch detected on its own also appear in the list,
-  because Pebble Health reports them the same way as workouts.
+  because Pebble Health reports them the same way as workouts. To hide the
+  automatic walks, turn on **Hide walks the watch detected on its own** in the
+  settings. Automatic sessions always start on a whole minute, while the Workout
+  app starts at the second you press Start, so a manual walk that happens to
+  start at :00 is hidden too (about 1 in 60).
 - API keys and the Strava Client Secret are stored only in the Pebble app's
   storage on your phone.
 

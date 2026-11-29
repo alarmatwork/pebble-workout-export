@@ -10,7 +10,8 @@ var DEFAULT_SETTINGS = {
   clientSecret: '',
   callbackUrl: DEFAULT_CALLBACK_URL,
   favorites: ['Run', 'Walk', 'Ride', 'Hike', 'WeightTraining', 'Workout'],
-  defaults: { run: 'Run', walk: 'Walk', workout: 'Workout' }
+  defaults: { run: 'Run', walk: 'Walk', workout: 'Workout' },
+  hideAutoWalks: false
 };
 
 function read(key) {

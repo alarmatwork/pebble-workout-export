@@ -99,6 +99,7 @@ var PAGE_SCRIPT = function () {
       destination: destination(),
       favorites: favorites.slice(),
       defaults: { run: $('def-run').value, walk: $('def-walk').value, workout: $('def-workout').value },
+      hideAutoWalks: $('hide-auto-walks').checked,
       clientId: $('client-id').value.trim(),
       callbackUrl: $('callback-url').value.trim()
     };
@@ -134,6 +135,7 @@ var PAGE_SCRIPT = function () {
   fillSelect($('def-run'), data.settings.defaults.run);
   fillSelect($('def-walk'), data.settings.defaults.walk);
   fillSelect($('def-workout'), data.settings.defaults.workout);
+  $('hide-auto-walks').checked = !!data.settings.hideAutoWalks;
   $('client-id').value = data.settings.clientId;
   $('callback-url').value = data.settings.callbackUrl;
   if (data.hasSecret) $('client-secret').placeholder = 'Saved (leave empty to keep)';
@@ -268,6 +270,9 @@ function build(options) {
     '<label for="def-run">Pebble Run</label><select id="def-run"></select>' +
     '<label for="def-walk">Pebble Walk</label><select id="def-walk"></select>' +
     '<label for="def-workout">Pebble Open Workout</label><select id="def-workout"></select></section>' +
+    '<section><h2>Workout list</h2>' +
+    '<label class="choice"><input type="checkbox" id="hide-auto-walks"> Hide walks the watch detected on its own</label>' +
+    '<p class="muted">Shows only walks recorded with the Workout app.</p></section>' +
     '<details id="api" class="strava-extra"><summary>Strava API app</summary>' +
     '<ol class="muted"><li>Open <code>strava.com/settings/api</code> and create an app.</li>' +
     '<li>Set <b>Authorization Callback Domain</b> to <code id="callback-domain"></code>.</li>' +

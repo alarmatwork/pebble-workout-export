@@ -29,6 +29,8 @@ typedef struct {
 int workouts_load(Workout *out, int max);
 
 const char *workouts_activity_name(HealthActivity activity);
+// True for sessions Pebble Health detected on its own (not the Workout app).
+bool workouts_is_auto_detected(time_t start);
 // Protocol value sent to the phone: 1 = run, 2 = walk, 3 = open workout.
 int workouts_activity_code(HealthActivity activity);
 

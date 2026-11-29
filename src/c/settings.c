@@ -25,7 +25,10 @@ void settings_load(void) {
   set_defaults();
   if (persist_exists(SETTINGS_KEY) && persist_read_int(SETTINGS_VERSION_KEY) == SETTINGS_VERSION) {
     Settings stored;
-    if (persist_read_data(SETTINGS_KEY, &stored, sizeof(stored)) == (int)sizeof(stored)) {
+    memset(&stored, 0, sizeof(stored));
+    // Settings saved by an older version are shorter; new fields stay zero.
+    if (persist_read_data(SETTINGS_KEY, &stored, sizeof(stored)) >=
+        (int)offsetof(Settings, hide_auto_walks)) {
       s_settings = stored;
     }
   }

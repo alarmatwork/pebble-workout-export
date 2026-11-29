@@ -1,4 +1,5 @@
 #include "workouts.h"
+#include "settings.h"
 #include "../common/session_cache.h"
 
 #define EXPORTED_KEY 10
@@ -26,6 +27,9 @@ int workouts_load(Workout *out, int max) {
     if ((time_t)s->start < oldest || s->minutes * 60 < WORKOUT_MIN_SECONDS) {
       continue;
     }
+    if (settings_get()->hide_auto_walks && s->code == 2 && workouts_is_auto_detected((time_t)s->start)) {
+      continue;
+    }
     out[count++] = (Workout){
         .start = (time_t)s->start,
         .end = (time_t)s->start + s->minutes * 60,
@@ -34,6 +38,13 @@ int workouts_load(Workout *out, int max) {
     };
   }
   return count;
+}
+
+// Pebble Health detects walks and runs minute by minute, so their start time
+// is always on a whole minute. The Workout app starts a session at the second
+// you press Start. (1 in 60 manual workouts also starts on :00.)
+bool workouts_is_auto_detected(time_t start) {
+  return start % 60 == 0;
 }
 
 const char *workouts_activity_name(HealthActivity activity) {

@@ -14,6 +14,7 @@ typedef struct {
   int8_t default_walk;
   int8_t default_workout;  // for Pebble "Open Workout"
   bool strava_connected;
+  bool hide_auto_walks;    // hide walks Pebble Health detected on its own
 } Settings;
 
 void settings_load(void);
