@@ -7,6 +7,9 @@ Export workouts recorded with the Pebble's built-in **Workout** app to
 distance and calories. You choose the sport type on the watch, from favorites
 you pick in the app's settings.
 
+**[Get it on the Pebble app store](https://apps.repebble.com/c000e1fd8c424cf79ae4e8ce)**,
+or open that link on your phone to install it with the Pebble app.
+
 ## How it works
 
 1. Record a workout with the built-in Workout app (Run, Walk or Open Workout).
@@ -27,11 +30,14 @@ is running, the watch asks which one to keep.
 
 ## Install
 
-Download the latest `.pbw` from
+Install it from the
+[Pebble app store](https://apps.repebble.com/c000e1fd8c424cf79ae4e8ce). That's
+the official download, and it updates automatically.
+
+You can also download a `.pbw` from
 [Releases](https://github.com/alarmatwork/pebble-workout-export/releases)
-on your phone and open it with the Pebble app. (The Pebble phone app shows icons
-only for app store apps, so it lists this one with a generic icon; the watch
-shows the runner icon.) Or build it yourself with the
+and open it with the Pebble app (sideloaded apps show a generic icon in the
+phone app), or build it yourself with the
 [Pebble SDK](https://developer.repebble.com/sdk/):
 
 ```sh
