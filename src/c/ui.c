@@ -90,4 +90,7 @@ void ui_draw_header(GContext *gctx, const Layer *cell, const char *text) {
 void ui_style_menu(MenuLayer *menu) {
   menu_layer_set_normal_colors(menu, GColorWhite, GColorBlack);
   menu_layer_set_highlight_colors(menu, GColorBlack, GColorWhite);
+#ifdef PBL_ROUND
+  menu_layer_set_center_focused(menu, true);
+#endif
 }

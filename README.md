@@ -109,4 +109,5 @@ Heart rate is one reading per minute, because that is what Pebble Health stores.
 | `src/pkjs/http.js` | HTTP helpers (requests, multipart, base64) |
 | `src/pkjs/config_page.js` | The settings page |
 | `src/pkjs/sport_types.json` | Sport types (the watch's list is generated from it at build time) |
+| `store/` | App store icons, banner, screenshots and listing text |
 | `docs/strava-callback.html` | Strava OAuth callback page for GitHub Pages |

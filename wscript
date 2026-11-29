@@ -51,6 +51,9 @@ def build(ctx):
     for platform in ctx.env.TARGET_PLATFORMS:
         ctx.env = ctx.all_envs[platform]
         ctx.set_group(ctx.env.PLATFORM_NAME)
+        if os.environ.get('DEMO'):
+            # Sample workouts for app store screenshots: DEMO=1 pebble build
+            ctx.env.append_unique('DEFINES', 'DEMO_SCREENSHOTS')
         app_elf = '{}/pebble-app.elf'.format(ctx.env.BUILD_DIR)
         ctx.pbl_build(source=ctx.path.ant_glob('src/c/**/*.c'), target=app_elf, bin_type='app')
         # The worker saves Pebble Health sessions in the background (see

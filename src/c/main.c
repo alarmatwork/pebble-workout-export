@@ -5,6 +5,12 @@
 #include "workouts.h"
 #include "ui.h"
 
+#ifdef DEMO_SCREENSHOTS
+#define DEMO_MODE true
+#else
+#define DEMO_MODE false
+#endif
+
 // ---------------------------------------------------------------------------
 // Shared state
 
@@ -37,51 +43,94 @@ static Window *s_sport_window;
 // Progress window
 
 static Window *s_progress_window;
+static Layer *s_progress_icon;
 static TextLayer *s_progress_title;
 static TextLayer *s_progress_text;
+static CommStatus s_progress_status;
 static char s_progress_title_buf[48];
 static char s_progress_buf[128];
+
+#define LARGE_SCREEN (PBL_DISPLAY_WIDTH >= 200)
+
+// Green check when done, red cross on error, a gray ring while working.
+static void prv_icon_update(Layer *layer, GContext *gctx) {
+  GRect bounds = layer_get_bounds(layer);
+  GPoint c = grect_center_point(&bounds);
+  int16_t r = bounds.size.h / 2 - 1;
+  graphics_context_set_antialiased(gctx, true);
+  if (s_progress_status == CommStatusProgress) {
+    graphics_context_set_stroke_color(gctx, PBL_IF_COLOR_ELSE(GColorLightGray, GColorBlack));
+    graphics_context_set_stroke_width(gctx, 3);
+    graphics_draw_circle(gctx, c, r - 1);
+    return;
+  }
+  bool done = s_progress_status == CommStatusDone;
+  graphics_context_set_fill_color(gctx, done ? PBL_IF_COLOR_ELSE(GColorIslamicGreen, GColorBlack)
+                                             : PBL_IF_COLOR_ELSE(GColorRed, GColorBlack));
+  graphics_fill_circle(gctx, c, r);
+  graphics_context_set_stroke_color(gctx, GColorWhite);
+  graphics_context_set_stroke_width(gctx, LARGE_SCREEN ? 5 : 4);
+  int16_t k = r / 2;
+  if (done) {
+    graphics_draw_line(gctx, GPoint(c.x - k, c.y), GPoint(c.x - k / 3, c.y + k * 2 / 3));
+    graphics_draw_line(gctx, GPoint(c.x - k / 3, c.y + k * 2 / 3), GPoint(c.x + k, c.y - k * 2 / 3));
+  } else {
+    graphics_draw_line(gctx, GPoint(c.x - k * 2 / 3, c.y - k * 2 / 3), GPoint(c.x + k * 2 / 3, c.y + k * 2 / 3));
+    graphics_draw_line(gctx, GPoint(c.x + k * 2 / 3, c.y - k * 2 / 3), GPoint(c.x - k * 2 / 3, c.y + k * 2 / 3));
+  }
+}
 
 static void prv_on_status(CommStatus status, const char *text) {
   if (!s_progress_window) {
     return;
   }
+  s_progress_status = status;
   switch (status) {
     case CommStatusDone:
-      snprintf(s_progress_buf, sizeof(s_progress_buf), "Uploaded!\n\n%s", text);
+      snprintf(s_progress_title_buf, sizeof(s_progress_title_buf), "Uploaded");
       vibes_short_pulse();
       break;
     case CommStatusError:
-      snprintf(s_progress_buf, sizeof(s_progress_buf), "Upload failed\n\n%s", text);
+      snprintf(s_progress_title_buf, sizeof(s_progress_title_buf), "Upload failed");
       vibes_double_pulse();
       break;
     default:
-      snprintf(s_progress_buf, sizeof(s_progress_buf), "%s", text);
       break;
   }
+  snprintf(s_progress_buf, sizeof(s_progress_buf), "%s", text);
+  text_layer_set_text(s_progress_title, s_progress_title_buf);
   text_layer_set_text(s_progress_text, s_progress_buf);
+  layer_mark_dirty(s_progress_icon);
 }
 
 static void prv_progress_load(Window *window) {
   Layer *root = window_get_root_layer(window);
   GRect bounds = layer_get_bounds(root);
-  int inset = PBL_IF_ROUND_ELSE(24, 8);
-  GRect inner = grect_inset(bounds, GEdgeInsets(PBL_IF_ROUND_ELSE(36, 12), inset, 8, inset));
+  bool large = LARGE_SCREEN;
+  int side = PBL_IF_ROUND_ELSE(large ? 30 : 20, 8);
+  int top = PBL_IF_ROUND_ELSE(large ? 30 : 18, large ? 16 : 10);
+  int icon = large ? 56 : 44;
+  int title_h = large ? 36 : 30;
+  int width = bounds.size.w - 2 * side;
 
-  bool large = PBL_DISPLAY_WIDTH >= 200;
-  int title_h = large ? 38 : 32;
-  s_progress_title = text_layer_create(GRect(inner.origin.x, inner.origin.y, inner.size.w, title_h));
+  s_progress_icon = layer_create(GRect((bounds.size.w - icon) / 2, top, icon, icon));
+  layer_set_update_proc(s_progress_icon, prv_icon_update);
+  layer_add_child(root, s_progress_icon);
+
+  int y = top + icon + 2;
+  s_progress_title = text_layer_create(GRect(side, y, width, title_h));
   text_layer_set_font(s_progress_title,
                       fonts_get_system_font(large ? FONT_KEY_GOTHIC_28_BOLD : FONT_KEY_GOTHIC_24_BOLD));
-  text_layer_set_text_alignment(s_progress_title, PBL_IF_ROUND_ELSE(GTextAlignmentCenter, GTextAlignmentLeft));
+  text_layer_set_text_alignment(s_progress_title, GTextAlignmentCenter);
+  text_layer_set_overflow_mode(s_progress_title, GTextOverflowModeTrailingEllipsis);
   text_layer_set_text(s_progress_title, s_progress_title_buf);
   layer_add_child(root, text_layer_get_layer(s_progress_title));
 
-  s_progress_text = text_layer_create(
-      GRect(inner.origin.x, inner.origin.y + title_h, inner.size.w, inner.size.h - title_h));
+  y += title_h;
+  s_progress_text = text_layer_create(GRect(side, y, width, bounds.size.h - y));
   text_layer_set_font(s_progress_text,
-                      fonts_get_system_font(large ? FONT_KEY_GOTHIC_24_BOLD : FONT_KEY_GOTHIC_18_BOLD));
-  text_layer_set_text_alignment(s_progress_text, PBL_IF_ROUND_ELSE(GTextAlignmentCenter, GTextAlignmentLeft));
+                      fonts_get_system_font(large ? FONT_KEY_GOTHIC_24 : FONT_KEY_GOTHIC_18));
+  text_layer_set_text_alignment(s_progress_text, GTextAlignmentCenter);
   text_layer_set_overflow_mode(s_progress_text, GTextOverflowModeWordWrap);
   text_layer_set_text(s_progress_text, s_progress_buf);
   layer_add_child(root, text_layer_get_layer(s_progress_text));
@@ -89,6 +138,7 @@ static void prv_progress_load(Window *window) {
 
 static void prv_progress_unload(Window *window) {
   comm_cancel_upload();
+  layer_destroy(s_progress_icon);
   text_layer_destroy(s_progress_title);
   text_layer_destroy(s_progress_text);
   window_destroy(s_progress_window);
@@ -112,6 +162,7 @@ static void prv_start_upload(int sport_index) {
   }
   snprintf(s_progress_title_buf, sizeof(s_progress_title_buf), "%s", sport->name);
   snprintf(s_progress_buf, sizeof(s_progress_buf), "Reading workout...");
+  s_progress_status = CommStatusProgress;
 
   s_progress_window = window_create();
   window_set_window_handlers(s_progress_window, (WindowHandlers){
@@ -123,8 +174,12 @@ static void prv_start_upload(int sport_index) {
   // be destroyed yet.
   app_timer_register(0, prv_remove_sport_windows, NULL);
 
+#ifdef DEMO_SCREENSHOTS
+  prv_on_status(CommStatusDone, "Morning Run is on intervals.icu.");
+  return;
+#endif
   if (!settings_get()->strava_connected) {
-    prv_on_status(CommStatusError, "Not set up yet. Open the app settings in the Pebble phone app.");
+    prv_on_status(CommStatusError, "Not set up yet. Open its settings in the Pebble phone app.");
     return;
   }
   comm_start_upload(&s_selected, sport->id, prv_on_status);
@@ -278,7 +333,18 @@ static Window *s_list_window;
 static MenuLayer *s_list_menu;
 
 static void prv_reload_workouts(void) {
+#ifdef DEMO_SCREENSHOTS
+  time_t today = time_start_of_today();
+  s_workouts[0] = (Workout){.start = today + 7 * 3600 + 15 * 60, .end = today + 7 * 3600 + 57 * 60,
+                            .activity = HealthActivityRun};
+  s_workouts[1] = (Workout){.start = today - 6 * 3600 + 30 * 60, .end = today - 5 * 3600 + 35 * 60,
+                            .activity = HealthActivityOpenWorkout, .exported = true};
+  s_workouts[2] = (Workout){.start = today - 36 * 3600 + 10 * 60, .end = today - 36 * 3600 + 45 * 60,
+                            .activity = HealthActivityWalk, .exported = true};
+  s_workout_count = 3;
+#else
   s_workout_count = workouts_load(s_workouts, WORKOUT_MAX_COUNT);
+#endif
   if (s_list_menu) {
     menu_layer_reload_data(s_list_menu);
   }
@@ -294,7 +360,7 @@ static int16_t prv_list_header_height(MenuLayer *menu, uint16_t section, void *c
 
 static void prv_list_draw_header(GContext *gctx, const Layer *cell, uint16_t section, void *ctx) {
   ui_draw_header(gctx, cell,
-      settings_get()->strava_connected ? "Recent workouts" : "Not set up");
+      (settings_get()->strava_connected || DEMO_MODE) ? "Recent workouts" : "Not set up");
 }
 
 static void prv_list_draw(GContext *gctx, const Layer *cell, MenuIndex *index, void *ctx) {
@@ -379,7 +445,7 @@ int main(void) {
   settings_load();
   comm_init(prv_on_settings);
   // The worker keeps a copy of each day's workouts (see session_cache.h).
-  if (!app_worker_is_running()) {
+  if (!DEMO_MODE && !app_worker_is_running()) {
     app_worker_launch();
   }
   prv_push_list_window();
