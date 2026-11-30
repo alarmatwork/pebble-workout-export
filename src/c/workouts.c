@@ -3,7 +3,8 @@
 #include "../common/session_cache.h"
 
 #define EXPORTED_KEY 10
-#define EXPORTED_MAX 60  // 240 bytes, fits in one persist value (256 max)
+#define IGNORED_KEY 11
+#define MARK_MAX 60  // 240 bytes, fits in one persist value (256 max)
 #define HISTORY_CHUNK 60
 
 static HealthActivity prv_activity(uint8_t code) {
@@ -14,7 +15,7 @@ static HealthActivity prv_activity(uint8_t code) {
   }
 }
 
-int workouts_load(Workout *out, int max, bool exported) {
+int workouts_load(Workout *out, int max, WorkoutState state) {
   // Pebble Health only reports today's sessions, so read them through the
   // cache, which the background worker also fills.
   session_cache_snapshot();
@@ -30,14 +31,14 @@ int workouts_load(Workout *out, int max, bool exported) {
     if (settings_get()->hide_auto_walks && s->code == 2 && workouts_is_auto_detected((time_t)s->start)) {
       continue;
     }
-    if (workouts_is_exported((time_t)s->start) != exported) {
+    if (workouts_state((time_t)s->start) != state) {
       continue;
     }
     out[count++] = (Workout){
         .start = (time_t)s->start,
         .end = (time_t)s->start + s->minutes * 60,
         .activity = prv_activity(s->code),
-        .exported = exported,
+        .state = state,
     };
   }
   return count;
@@ -122,15 +123,16 @@ void workouts_free_data(WorkoutData *data) {
   data->steps = NULL;
 }
 
-// Exported workouts are remembered by start time in a small ring buffer.
-static int prv_read_exported(uint32_t *list) {
-  int size = persist_read_data(EXPORTED_KEY, list, EXPORTED_MAX * sizeof(uint32_t));
+// Exported and ignored workouts are remembered by start time, each in a
+// small ring buffer.
+static int prv_read_marks(uint32_t key, uint32_t *list) {
+  int size = persist_read_data(key, list, MARK_MAX * sizeof(uint32_t));
   return size > 0 ? size / (int)sizeof(uint32_t) : 0;
 }
 
-bool workouts_is_exported(time_t start) {
-  uint32_t list[EXPORTED_MAX];
-  int count = prv_read_exported(list);
+static bool prv_is_marked(uint32_t key, time_t start) {
+  uint32_t list[MARK_MAX];
+  int count = prv_read_marks(key, list);
   for (int i = 0; i < count; i++) {
     if (list[i] == (uint32_t)start) {
       return true;
@@ -139,16 +141,55 @@ bool workouts_is_exported(time_t start) {
   return false;
 }
 
-void workouts_mark_exported(time_t start) {
-  if (workouts_is_exported(start)) {
+static void prv_mark(uint32_t key, time_t start) {
+  if (prv_is_marked(key, start)) {
     return;
   }
-  uint32_t list[EXPORTED_MAX];
-  int count = prv_read_exported(list);
-  if (count == EXPORTED_MAX) {
-    memmove(list, list + 1, (EXPORTED_MAX - 1) * sizeof(uint32_t));
+  uint32_t list[MARK_MAX];
+  int count = prv_read_marks(key, list);
+  if (count == MARK_MAX) {
+    memmove(list, list + 1, (MARK_MAX - 1) * sizeof(uint32_t));
     count--;
   }
   list[count++] = (uint32_t)start;
-  persist_write_data(EXPORTED_KEY, list, count * sizeof(uint32_t));
+  persist_write_data(key, list, count * sizeof(uint32_t));
+}
+
+static void prv_unmark(uint32_t key, time_t start) {
+  uint32_t list[MARK_MAX];
+  int count = prv_read_marks(key, list);
+  int kept = 0;
+  for (int i = 0; i < count; i++) {
+    if (list[i] != (uint32_t)start) {
+      list[kept++] = list[i];
+    }
+  }
+  if (kept == count) {
+    return;
+  }
+  if (kept == 0) {
+    persist_delete(key);
+  } else {
+    persist_write_data(key, list, kept * sizeof(uint32_t));
+  }
+}
+
+WorkoutState workouts_state(time_t start) {
+  if (prv_is_marked(EXPORTED_KEY, start)) {
+    return WorkoutStateExported;
+  }
+  return prv_is_marked(IGNORED_KEY, start) ? WorkoutStateIgnored : WorkoutStateNew;
+}
+
+void workouts_mark_exported(time_t start) {
+  prv_mark(EXPORTED_KEY, start);
+  prv_unmark(IGNORED_KEY, start);
+}
+
+void workouts_set_ignored(time_t start, bool ignored) {
+  if (ignored) {
+    prv_mark(IGNORED_KEY, start);
+  } else {
+    prv_unmark(IGNORED_KEY, start);
+  }
 }

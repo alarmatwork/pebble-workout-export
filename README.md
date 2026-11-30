@@ -92,10 +92,13 @@ Heart rate is one reading per minute, because that is what Pebble Health stores.
 
 ## Notes
 
-- The list shows the last 10 workouts that are not exported yet. To get to
-  exported ones (for example to export one again), turn on **Show exported
-  workouts** in the settings: an **Exported** item at the end of the list
-  opens them.
+- The list shows the last 10 workouts that are not exported yet. To drop one
+  without exporting it, pick it and choose **Ignore** at the end of the sport
+  type menu.
+- To get to exported and ignored workouts (for example to export one again),
+  turn on **Show exported and ignored workouts** in the settings: **Exported**
+  and **Ignored** items at the end of the list open them. Pick an ignored
+  workout and choose **Don't ignore** to put it back on the list.
 - Runs and walks that the watch detected on its own also appear in the list,
   because Pebble Health reports them the same way as workouts. To hide the
   automatic walks, turn on **Hide walks the watch detected on its own** in the
