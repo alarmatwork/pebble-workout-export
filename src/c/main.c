@@ -14,7 +14,7 @@
 // ---------------------------------------------------------------------------
 // Shared state
 
-static Workout s_workouts[WORKOUT_MAX_COUNT];
+static Workout s_workouts[WORKOUT_NEW_MAX_COUNT];
 static int s_workout_count;
 static Workout s_selected;  // workout being exported
 
@@ -327,31 +327,77 @@ static void prv_push_sport_window(void) {
 }
 
 // ---------------------------------------------------------------------------
-// Workout list window
+// Workout list windows: the main list shows the last workouts not exported
+// yet, plus an "Exported" row (when enabled in the settings) that opens a
+// second list with the exported ones.
 
-static Window *s_list_window;
-static MenuLayer *s_list_menu;
+typedef struct {
+  Window *window;
+  MenuLayer *menu;
+  bool exported;  // the "Exported" list
+} WorkoutList;
+
+static WorkoutList s_new_list;
+static WorkoutList s_done_list = {.exported = true};
+
+static Workout s_exported[WORKOUT_MAX_COUNT];
+static int s_exported_count;
+
+static void prv_push_list_window(WorkoutList *list);
+
+static void prv_close_done_list(void *data) {
+  if (s_done_list.window) {
+    window_stack_remove(s_done_list.window, true);
+  }
+}
 
 static void prv_reload_workouts(void) {
 #ifdef DEMO_SCREENSHOTS
   time_t today = time_start_of_today();
   s_workouts[0] = (Workout){.start = today + 7 * 3600 + 15 * 60, .end = today + 7 * 3600 + 57 * 60,
                             .activity = HealthActivityRun};
-  s_workouts[1] = (Workout){.start = today - 6 * 3600 + 30 * 60, .end = today - 5 * 3600 + 35 * 60,
+  s_workouts[1] = (Workout){.start = today - 20 * 3600 + 5 * 60, .end = today - 19 * 3600 + 20 * 60,
+                            .activity = HealthActivityWalk};
+  s_workout_count = 2;
+  s_exported[0] = (Workout){.start = today - 6 * 3600 + 30 * 60, .end = today - 5 * 3600 + 35 * 60,
                             .activity = HealthActivityOpenWorkout, .exported = true};
-  s_workouts[2] = (Workout){.start = today - 36 * 3600 + 10 * 60, .end = today - 36 * 3600 + 45 * 60,
+  s_exported[1] = (Workout){.start = today - 36 * 3600 + 10 * 60, .end = today - 36 * 3600 + 45 * 60,
                             .activity = HealthActivityWalk, .exported = true};
-  s_workout_count = 3;
+  s_exported_count = 2;
 #else
-  s_workout_count = workouts_load(s_workouts, WORKOUT_MAX_COUNT);
+  s_workout_count = workouts_load(s_workouts, WORKOUT_NEW_MAX_COUNT, false);
+  s_exported_count = settings_get()->show_exported
+      ? workouts_load(s_exported, WORKOUT_MAX_COUNT, true) : 0;
 #endif
-  if (s_list_menu) {
-    menu_layer_reload_data(s_list_menu);
+  if (s_new_list.menu) {
+    menu_layer_reload_data(s_new_list.menu);
+  }
+  if (s_done_list.menu) {
+    if (s_exported_count == 0) {
+      // Nothing left to show (the setting was turned off). Deferred, since
+      // this can run inside the window's own appear handler.
+      app_timer_register(0, prv_close_done_list, NULL);
+    } else {
+      menu_layer_reload_data(s_done_list.menu);
+    }
   }
 }
 
+static bool prv_has_exported_row(void) {
+  return s_exported_count > 0;
+}
+
+// Rows of the main list: workouts (or one "No new workouts" row), then "Exported".
+static int prv_new_workout_rows(void) {
+  return s_workout_count > 0 ? s_workout_count : 1;
+}
+
 static uint16_t prv_list_rows(MenuLayer *menu, uint16_t section, void *ctx) {
-  return s_workout_count > 0 ? (uint16_t)s_workout_count : 1;
+  WorkoutList *list = ctx;
+  if (list->exported) {
+    return (uint16_t)s_exported_count;
+  }
+  return (uint16_t)(prv_new_workout_rows() + (prv_has_exported_row() ? 1 : 0));
 }
 
 static int16_t prv_list_header_height(MenuLayer *menu, uint16_t section, void *ctx) {
@@ -359,18 +405,13 @@ static int16_t prv_list_header_height(MenuLayer *menu, uint16_t section, void *c
 }
 
 static void prv_list_draw_header(GContext *gctx, const Layer *cell, uint16_t section, void *ctx) {
-  ui_draw_header(gctx, cell,
-      !(settings_get()->strava_connected || DEMO_MODE) ? "Not set up"
-      : (settings_get()->show_exported || DEMO_MODE) ? "Recent workouts" : "Not exported");
+  WorkoutList *list = ctx;
+  const char *title = list->exported ? "Exported"
+      : !(settings_get()->strava_connected || DEMO_MODE) ? "Not set up" : "Not exported";
+  ui_draw_header(gctx, cell, title);
 }
 
-static void prv_list_draw(GContext *gctx, const Layer *cell, MenuIndex *index, void *ctx) {
-  if (s_workout_count == 0) {
-    ui_draw_row(gctx, cell, settings_get()->show_exported ? "No workouts" : "No new workouts",
-                "in the last 7 days");
-    return;
-  }
-  const Workout *w = &s_workouts[index->row];
+static void prv_draw_workout(GContext *gctx, const Layer *cell, const Workout *w) {
   char title[40];
   char when[24];
   prv_workout_title(w, title, sizeof(title));
@@ -383,22 +424,46 @@ static void prv_list_draw(GContext *gctx, const Layer *cell, MenuIndex *index, v
   }
 }
 
+static void prv_list_draw(GContext *gctx, const Layer *cell, MenuIndex *index, void *ctx) {
+  WorkoutList *list = ctx;
+  if (list->exported) {
+    prv_draw_workout(gctx, cell, &s_exported[index->row]);
+  } else if (index->row >= prv_new_workout_rows()) {
+    char count[24];
+    snprintf(count, sizeof(count), s_exported_count == 1 ? "%d workout" : "%d workouts",
+             s_exported_count);
+    ui_draw_row(gctx, cell, "Exported", count);
+  } else if (s_workout_count == 0) {
+    ui_draw_row(gctx, cell, "No new workouts", "in the last 7 days");
+  } else {
+    prv_draw_workout(gctx, cell, &s_workouts[index->row]);
+  }
+}
+
 static int16_t prv_list_height(MenuLayer *menu, MenuIndex *index, void *ctx) {
   return ui_row_height(true);
 }
 
 static void prv_list_select(MenuLayer *menu, MenuIndex *index, void *ctx) {
-  if (s_workout_count == 0) {
+  WorkoutList *list = ctx;
+  if (list->exported) {
+    s_selected = s_exported[index->row];
+  } else if (index->row >= prv_new_workout_rows()) {
+    prv_push_list_window(&s_done_list);
     return;
+  } else if (s_workout_count == 0) {
+    return;
+  } else {
+    s_selected = s_workouts[index->row];
   }
-  s_selected = s_workouts[index->row];
   prv_push_sport_window();
 }
 
 static void prv_list_load(Window *window) {
+  WorkoutList *list = window_get_user_data(window);
   Layer *root = window_get_root_layer(window);
-  s_list_menu = menu_layer_create(layer_get_bounds(root));
-  menu_layer_set_callbacks(s_list_menu, NULL, (MenuLayerCallbacks){
+  list->menu = menu_layer_create(layer_get_bounds(root));
+  menu_layer_set_callbacks(list->menu, list, (MenuLayerCallbacks){
       .get_num_rows = prv_list_rows,
       .get_header_height = prv_list_header_height,
       .draw_header = prv_list_draw_header,
@@ -407,11 +472,11 @@ static void prv_list_load(Window *window) {
       .select_click = prv_list_select,
   });
 #if defined(PBL_COLOR)
-  menu_layer_set_highlight_colors(s_list_menu, GColorOrange, GColorWhite);
+  menu_layer_set_highlight_colors(list->menu, GColorOrange, GColorWhite);
 #endif
-  ui_style_menu(s_list_menu);
-  menu_layer_set_click_config_onto_window(s_list_menu, window);
-  layer_add_child(root, menu_layer_get_layer(s_list_menu));
+  ui_style_menu(list->menu);
+  menu_layer_set_click_config_onto_window(list->menu, window);
+  layer_add_child(root, menu_layer_get_layer(list->menu));
 }
 
 static void prv_list_appear(Window *window) {
@@ -419,25 +484,27 @@ static void prv_list_appear(Window *window) {
 }
 
 static void prv_list_unload(Window *window) {
-  menu_layer_destroy(s_list_menu);
-  s_list_menu = NULL;
-  window_destroy(s_list_window);
-  s_list_window = NULL;
+  WorkoutList *list = window_get_user_data(window);
+  menu_layer_destroy(list->menu);
+  list->menu = NULL;
+  window_destroy(list->window);
+  list->window = NULL;
 }
 
-static void prv_push_list_window(void) {
-  s_list_window = window_create();
-  window_set_window_handlers(s_list_window, (WindowHandlers){
+static void prv_push_list_window(WorkoutList *list) {
+  list->window = window_create();
+  window_set_user_data(list->window, list);
+  window_set_window_handlers(list->window, (WindowHandlers){
       .load = prv_list_load,
       .appear = prv_list_appear,
       .unload = prv_list_unload,
   });
-  window_stack_push(s_list_window, true);
+  window_stack_push(list->window, true);
 }
 
 static void prv_on_settings(void) {
   // Settings can change which workouts are listed.
-  if (s_list_menu) {
+  if (s_new_list.menu) {
     prv_reload_workouts();
   }
 }
@@ -451,7 +518,7 @@ int main(void) {
   if (!DEMO_MODE && !app_worker_is_running()) {
     app_worker_launch();
   }
-  prv_push_list_window();
+  prv_push_list_window(&s_new_list);
   app_event_loop();
   comm_cancel_upload();
 }

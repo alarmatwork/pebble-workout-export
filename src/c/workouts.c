@@ -14,17 +14,13 @@ static HealthActivity prv_activity(uint8_t code) {
   }
 }
 
-int workouts_load(Workout *out, int max) {
+int workouts_load(Workout *out, int max, bool exported) {
   // Pebble Health only reports today's sessions, so read them through the
   // cache, which the background worker also fills.
   session_cache_snapshot();
   static CachedSession sessions[SESSION_CACHE_MAX];
   int total = session_cache_load(sessions, SESSION_CACHE_MAX);
   time_t oldest = time(NULL) - WORKOUT_LOOKBACK_DAYS * SECONDS_PER_DAY;
-  bool show_exported = settings_get()->show_exported;
-  if (!show_exported && max > WORKOUT_NEW_MAX_COUNT) {
-    max = WORKOUT_NEW_MAX_COUNT;
-  }
   int count = 0;
   for (int i = 0; i < total && count < max; i++) {
     const CachedSession *s = &sessions[i];
@@ -34,8 +30,7 @@ int workouts_load(Workout *out, int max) {
     if (settings_get()->hide_auto_walks && s->code == 2 && workouts_is_auto_detected((time_t)s->start)) {
       continue;
     }
-    bool exported = workouts_is_exported((time_t)s->start);
-    if (exported && !show_exported) {
+    if (workouts_is_exported((time_t)s->start) != exported) {
       continue;
     }
     out[count++] = (Workout){

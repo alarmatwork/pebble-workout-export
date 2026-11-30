@@ -7,7 +7,7 @@
 
 #define WORKOUT_LOOKBACK_DAYS 7
 #define WORKOUT_MAX_COUNT 32
-#define WORKOUT_NEW_MAX_COUNT 10  // listed when exported workouts are hidden
+#define WORKOUT_NEW_MAX_COUNT 10  // workouts not exported yet, on the main list
 #define WORKOUT_MIN_SECONDS (3 * 60)
 #define WORKOUT_MAX_MINUTES (12 * 60)
 
@@ -26,10 +26,9 @@ typedef struct {
   uint32_t calories;     // active kcal
 } WorkoutData;
 
-// Fills `out` with recent workouts, newest first. Returns the count.
-// Unless the show_exported setting is on, lists only the last
-// WORKOUT_NEW_MAX_COUNT workouts that were not exported yet.
-int workouts_load(Workout *out, int max);
+// Fills `out` with recent workouts, newest first: those already exported, or
+// those not exported yet. Applies the hide_auto_walks setting. Returns the count.
+int workouts_load(Workout *out, int max, bool exported);
 
 const char *workouts_activity_name(HealthActivity activity);
 // True for sessions Pebble Health detected on its own (not the Workout app).

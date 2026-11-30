@@ -274,8 +274,8 @@ function build(options) {
     '<label for="def-workout">Pebble Open Workout</label><select id="def-workout"></select></section>' +
     '<section><h2>Workout list</h2>' +
     '<p class="muted">Shows the last 10 workouts that are not exported yet.</p>' +
-    '<label class="choice"><input type="checkbox" id="show-exported"> Also show exported workouts</label>' +
-    '<p class="muted">Lists everything from the last 7 days, so you can export a workout again.</p>' +
+    '<label class="choice"><input type="checkbox" id="show-exported"> Show exported workouts</label>' +
+    '<p class="muted">Adds an Exported item at the end of the list, so you can export a workout again.</p>' +
     '<label class="choice"><input type="checkbox" id="hide-auto-walks"> Hide walks the watch detected on its own</label>' +
     '<p class="muted">Shows only walks recorded with the Workout app.</p></section>' +
     '<details id="api" class="strava-extra"><summary>Strava API app</summary>' +
