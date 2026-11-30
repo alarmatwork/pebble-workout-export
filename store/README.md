@@ -42,7 +42,7 @@ pebble screenshot --emulator emery --no-open screenshots/emery_1_list.png
 
 **Description:**
 
-Export workouts from the Pebble's built-in Workout app to intervals.icu (free) or Strava, with heart rate, duration, steps, distance and calories.
+Export workouts from the Pebble's built-in Workout app to intervals.icu (free), Strava or both, with heart rate, duration, steps, distance and calories.
 
 - Pick a workout from the last 7 days and choose the sport type on the watch.
 - Set your favorite sport types and a default for Run, Walk and Open Workout in the settings.
@@ -51,7 +51,7 @@ Export workouts from the Pebble's built-in Workout app to intervals.icu (free) o
 
 Setup: create a free intervals.icu account, copy the API key from Settings → Developer Settings, and paste it in this app's settings in the Pebble phone app. Strava also works, but Strava only allows API access for accounts with a subscription, and you need your own Strava API app.
 
-Privacy: workouts go straight from your phone to the service you choose. Your API key is stored only in the Pebble app on your phone.
+Privacy: workouts go straight from your phone to the services you choose. Your API key is stored only in the Pebble app on your phone.
 
 Heart rate is one reading per minute, as stored by Pebble Health. There is no GPS track.
 

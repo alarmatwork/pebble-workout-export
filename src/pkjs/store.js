@@ -3,7 +3,8 @@
 var DEFAULT_CALLBACK_URL = 'https://alarmatwork.github.io/pebble-workout-export/strava-callback.html';
 
 var DEFAULT_SETTINGS = {
-  destination: 'intervals',  // 'intervals' (intervals.icu) or 'strava'
+  // Services to upload to; each one that is set up gets every workout.
+  destinations: { intervals: true, strava: false },
   intervalsApiKey: '',
   intervalsAthlete: '',
   clientId: '',
@@ -38,6 +39,10 @@ function getSettings() {
   Object.keys(DEFAULT_SETTINGS).forEach(function (key) {
     settings[key] = stored[key] !== undefined ? stored[key] : DEFAULT_SETTINGS[key];
   });
+  // Before 1.5 there was a single `destination`.
+  var d = stored.destinations || (stored.destination === 'strava'
+    ? { intervals: false, strava: true } : DEFAULT_SETTINGS.destinations);
+  settings.destinations = { intervals: !!d.intervals, strava: !!d.strava };
   settings.defaults = {
     run: (stored.defaults && stored.defaults.run) || DEFAULT_SETTINGS.defaults.run,
     walk: (stored.defaults && stored.defaults.walk) || DEFAULT_SETTINGS.defaults.walk,

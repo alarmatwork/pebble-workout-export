@@ -1,5 +1,5 @@
-// Phone side of Workout Export (PebbleKit JS). Uploads go to intervals.icu
-// or Strava, whichever is chosen in the settings.
+// Phone side of Workout Export (PebbleKit JS). Uploads go to intervals.icu,
+// Strava or both, as chosen in the settings.
 // Protocol with the watch: see src/c/comm.h.
 
 var store = require('./store');
@@ -44,12 +44,30 @@ function sendNext() {
   });
 }
 
-// The watch's "connected" flag means "the chosen destination is set up".
-function isConnected(settings, tokens) {
-  if (settings.destination === 'strava') {
-    return !!(tokens && tokens.refreshToken);
+// Upload targets: the chosen services that are set up.
+function readyTargets(settings, tokens) {
+  var targets = [];
+  if (settings.destinations.intervals && settings.intervalsApiKey) {
+    targets.push({
+      name: 'intervals.icu',
+      upload: function (workout, name, onProgress, done) {
+        intervals.upload(settings.intervalsApiKey, workout, name, onProgress, done);
+      }
+    });
   }
-  return !!settings.intervalsApiKey;
+  if (settings.destinations.strava && tokens && tokens.refreshToken) {
+    targets.push({ name: 'Strava', upload: strava.upload });
+  }
+  return targets;
+}
+
+// The watch's "connected" flag means "at least one chosen service is set up".
+function isConnected(settings, tokens) {
+  return readyTargets(settings, tokens).length > 0;
+}
+
+function joinNames(names) {
+  return names.length > 1 ? names.slice(0, -1).join(', ') + ' and ' + names[names.length - 1] : names[0];
 }
 
 function sendSettings() {
@@ -116,28 +134,53 @@ function uploadWorkout(workout) {
   }
   var settings = store.getSettings();
   var name = tcx.activityName(workout.start, sportNames[workout.sportType] || workout.sportType);
-  var useStrava = settings.destination === 'strava';
-  var target = useStrava ? 'Strava' : 'intervals.icu';
-  var onProgress = function (text) {
-    sendStatus(STATUS_PROGRESS, text);
+  var targets = readyTargets(settings, store.getTokens());
+  if (!targets.length) {
+    sendStatus(STATUS_ERROR, settings.destinations.intervals || settings.destinations.strava
+      ? 'Finish setting up intervals.icu or Strava in the app settings.'
+      : 'Choose intervals.icu or Strava in the app settings.');
+    return;
+  }
+  // Upload to each service in turn. Uploading again later is safe: both
+  // services recognize a workout they already have.
+  var uploaded = [];
+  var already = [];
+  var failed = [];
+  var next = function (i) {
+    if (i >= targets.length) {
+      return finish();
+    }
+    var target = targets[i];
+    target.upload(workout, name, function (text) {
+      sendStatus(STATUS_PROGRESS, text);
+    }, function (err, result) {
+      if (err) {
+        console.log(target.name + ' upload failed: ' + err.message);
+        failed.push(target.name + ': ' + err.message);
+      } else if (result.duplicate) {
+        already.push(target.name);
+      } else {
+        uploaded.push(target.name);
+      }
+      next(i + 1);
+    });
   };
-  var done = function (err, result) {
-    if (err) {
-      console.log('Upload failed: ' + err.message);
-      sendStatus(STATUS_ERROR, err.message);
-    } else if (result.duplicate) {
-      sendStatus(STATUS_DONE, 'It was already on ' + target + '.');
+  var finish = function () {
+    var parts = [];
+    if (uploaded.length) {
+      parts.push(name + ' is on ' + joinNames(uploaded) + '.');
+    }
+    if (already.length) {
+      parts.push((uploaded.length ? 'Already' : 'It was already') + ' on ' + joinNames(already) + '.');
+    }
+    if (failed.length) {
+      // Not marked exported on the watch, so the user can try again.
+      sendStatus(STATUS_ERROR, parts.concat(failed).join(' '));
     } else {
-      sendStatus(STATUS_DONE, name + ' is on ' + target + '.');
+      sendStatus(STATUS_DONE, parts.join(' '));
     }
   };
-  if (useStrava) {
-    strava.upload(workout, name, onProgress, done);
-  } else if (!settings.intervalsApiKey) {
-    done(new Error('Add your intervals.icu API key in the app settings.'));
-  } else {
-    intervals.upload(settings.intervalsApiKey, workout, name, onProgress, done);
-  }
+  next(0);
 }
 
 // --- Settings page ----------------------------------------------------------
@@ -164,8 +207,11 @@ function applySettings(update) {
   if (update.showExported !== undefined) {
     settings.showExported = !!update.showExported;
   }
-  if (update.destination === 'intervals' || update.destination === 'strava') {
-    settings.destination = update.destination;
+  if (update.destinations) {
+    settings.destinations = {
+      intervals: !!update.destinations.intervals,
+      strava: !!update.destinations.strava
+    };
   }
   if (update.clientId !== undefined) {
     settings.clientId = update.clientId;
@@ -192,7 +238,7 @@ function handleOAuth(result) {
     console.log('Ignoring Strava login with an unexpected state.');
     return;
   }
-  applySettings({ favorites: state.f, defaults: state.d });
+  applySettings({ favorites: state.f, defaults: state.d, destinations: state.t });
 
   if (result.error) {
     console.log('Strava login was cancelled: ' + result.error);
@@ -230,7 +276,7 @@ Pebble.addEventListener('showConfiguration', function () {
   var nonce = randomNonce();
   store.write('oauthNonce', nonce);
   var publicSettings = {
-    destination: settings.destination,
+    destinations: settings.destinations,
     intervalsAthlete: settings.intervalsAthlete,
     clientId: settings.clientId,
     callbackUrl: settings.callbackUrl,

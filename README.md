@@ -3,7 +3,7 @@
 # Pebble Workout Export
 
 Export workouts recorded with the Pebble's built-in **Workout** app to
-[intervals.icu](https://intervals.icu) or Strava, with heart rate, steps,
+[intervals.icu](https://intervals.icu), Strava or both, with heart rate, steps,
 distance and calories. You choose the sport type on the watch, from favorites
 you pick in the app's settings.
 
@@ -13,11 +13,15 @@ or open that link on your phone to install it with the Pebble app.
 ## How it works
 
 1. Record a workout with the built-in Workout app (Run, Walk or Open Workout).
-2. Open **Workout Export** on the watch. It lists the last 7 days of workouts.
+2. Open **Workout Export** on the watch. It lists the last 10 workouts from
+   the last 7 days that are not exported yet.
 3. Pick a workout, then a sport type. Your default for that Pebble workout type
    is first, then your favorites, then **More types…** with every type.
-4. The phone uploads it. The watch vibrates when it's done, and exported
-   workouts are shown in gray with a check mark.
+4. The phone uploads it to every service you checked in the settings and set
+   up. The watch vibrates when it's done, and the workout leaves the list.
+   If one service fails, the watch says so and keeps the workout on the list;
+   exporting it again is safe, because both services recognize a workout they
+   already have.
 
 The watch keeps per-minute history for about a week, so export within a few days.
 
@@ -50,7 +54,7 @@ pebble install --phone <your phone's IP>   # or open build/*.pbw on the phone
 1. On intervals.icu, open **Settings**. Near the bottom, under
    **Developer Settings**, copy your **API key**.
 2. In the Pebble phone app, open **Workout Export → Settings**. Under
-   **Upload to**, choose **intervals.icu**, paste the API key and tap **Save**.
+   **Upload to**, check **intervals.icu**, paste the API key and tap **Save**.
    The phone checks the key and shows "Connected as …".
 3. Choose your **favorite sport types** and their order, and a **default** for
    each Pebble workout type (for example Open Workout → Weight Training). Tap **Save**.
@@ -71,7 +75,8 @@ Without one, every request fails with `403 Application Status Inactive`.
    the app's default callback URL.
 2. **Strava API app.** At [strava.com/settings/api](https://www.strava.com/settings/api),
    create an app and set **Authorization Callback Domain** to `alarmatwork.github.io`.
-3. **Settings.** Choose **Upload to → Strava**. Under **Strava API app**, enter the
+3. **Settings.** Under **Upload to**, check **Strava** (and keep
+   **intervals.icu** checked to upload to both). Under **Strava API app**, enter the
    Client ID and Client Secret and tap **Save**. Open the settings again and tap
    **Connect with Strava**, logging in with email and password.
    If the login page fails inside the Pebble app, open **Or paste a refresh token**

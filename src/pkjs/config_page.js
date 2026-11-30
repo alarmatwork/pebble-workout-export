@@ -82,21 +82,21 @@ var PAGE_SCRIPT = function () {
     });
   }
 
-  function destination() {
-    var checked = document.querySelector('input[name="destination"]:checked');
-    return checked ? checked.value : 'intervals';
+  function destinations() {
+    return { intervals: $('dest-intervals').checked, strava: $('dest-strava').checked };
   }
 
-  function showDestination() {
-    var strava = destination() === 'strava';
-    $('strava-only').style.display = strava ? '' : 'none';
-    $('api').style.display = strava ? '' : 'none';
-    $('intervals-only').style.display = strava ? 'none' : '';
+  function showDestinations() {
+    var d = destinations();
+    $('strava-only').style.display = d.strava ? '' : 'none';
+    $('api').style.display = d.strava ? '' : 'none';
+    $('intervals-only').style.display = d.intervals ? '' : 'none';
+    $('no-destination').style.display = d.intervals || d.strava ? 'none' : '';
   }
 
   function collect() {
     var settings = {
-      destination: destination(),
+      destinations: destinations(),
       favorites: favorites.slice(),
       defaults: { run: $('def-run').value, walk: $('def-walk').value, workout: $('def-workout').value },
       hideAutoWalks: $('hide-auto-walks').checked,
@@ -149,11 +149,12 @@ var PAGE_SCRIPT = function () {
   $('search').oninput = renderAvailable;
   ['client-id', 'client-secret', 'callback-url'].forEach(function (id) { $(id).oninput = updateConnect; });
 
-  Array.prototype.forEach.call(document.querySelectorAll('input[name="destination"]'), function (radio) {
-    radio.checked = radio.value === (data.settings.destination || 'intervals');
-    radio.onchange = showDestination;
-  });
-  showDestination();
+  var chosen = data.settings.destinations || { intervals: true, strava: false };
+  $('dest-intervals').checked = !!chosen.intervals;
+  $('dest-strava').checked = !!chosen.strava;
+  $('dest-intervals').onchange = showDestinations;
+  $('dest-strava').onchange = showDestinations;
+  showDestinations();
   renderFavorites();
   renderAvailable();
   updateConnect();
@@ -168,10 +169,10 @@ var PAGE_SCRIPT = function () {
   }
   if ($('connect')) {
     $('connect').onclick = function () {
-      // Favorites and defaults travel through Strava in `state` so they are
+      // Favorites, defaults and services travel through Strava in `state` so they are
       // not lost; API details are already saved, so no secret leaves the phone.
       var s = collect();
-      var state = JSON.stringify({ n: data.nonce, f: s.favorites, d: s.defaults });
+      var state = JSON.stringify({ n: data.nonce, f: s.favorites, d: s.defaults, t: s.destinations });
       var params = {
         client_id: data.settings.clientId,
         redirect_uri: data.settings.callbackUrl,
@@ -259,9 +260,11 @@ function build(options) {
     '<title>Workout Export</title><style>' + STYLE + '</style></head><body>' +
     '<h1>Workout Export</h1>' +
     '<section><h2>Upload to</h2>' +
-    '<label class="choice"><input type="radio" name="destination" value="intervals"> intervals.icu</label>' +
-    '<label class="choice"><input type="radio" name="destination" value="strava"> Strava ' +
-    '<span class="muted">(needs a Strava subscription)</span></label></section>' +
+    '<label class="choice"><input type="checkbox" id="dest-intervals"> intervals.icu</label>' +
+    '<label class="choice"><input type="checkbox" id="dest-strava"> Strava ' +
+    '<span class="muted">(needs a Strava subscription)</span></label>' +
+    '<p class="muted">Each workout goes to every service you check and set up below.</p>' +
+    '<p class="muted" id="no-destination">Check at least one service.</p></section>' +
     '<section id="intervals-only"><h2>intervals.icu</h2>' + intervalsAccount + '</section>' +
     '<div id="strava-only"><section><h2>Strava account</h2>' + account + '</section></div>' +
     '<section><h2>Favorite sport types</h2>' +
