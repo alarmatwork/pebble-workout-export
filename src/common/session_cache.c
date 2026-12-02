@@ -1,8 +1,8 @@
 #include "session_cache.h"
 
-// Two persist values of 30 records each (a value holds at most 256 bytes).
+// Persist values of 30 records each (a value holds at most 256 bytes).
 #define CACHE_KEY_FIRST 20
-#define CACHE_KEYS 2
+#define CACHE_KEYS 3
 #define RECORDS_PER_KEY (SESSION_CACHE_MAX / CACHE_KEYS)
 
 typedef struct {
@@ -12,9 +12,10 @@ typedef struct {
 
 static int prv_code(HealthActivity activity) {
   switch (activity) {
-    case HealthActivityRun: return 1;
-    case HealthActivityWalk: return 2;
-    default: return 3;
+    case HealthActivityRun: return SESSION_CODE_RUN;
+    case HealthActivityWalk: return SESSION_CODE_WALK;
+    case HealthActivitySleep: return SESSION_CODE_SLEEP;
+    default: return SESSION_CODE_WORKOUT;
   }
 }
 
@@ -106,7 +107,8 @@ void session_cache_snapshot(void) {
     }
   }
 
-  health_service_activities_iterate(HealthActivityRun | HealthActivityWalk | HealthActivityOpenWorkout,
+  health_service_activities_iterate(HealthActivityRun | HealthActivityWalk | HealthActivityOpenWorkout |
+                                        HealthActivitySleep,
                                     now - 2 * SECONDS_PER_DAY, now, HealthIterationDirectionPast,
                                     prv_session_cb, &ctx);
   if (ctx.changed) {

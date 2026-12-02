@@ -10,13 +10,18 @@
 #include <pebble.h>
 #endif
 
-#define SESSION_CACHE_MAX 60
+#define SESSION_CACHE_MAX 90
 #define SESSION_CACHE_KEEP_DAYS 8
+
+#define SESSION_CODE_RUN 1
+#define SESSION_CODE_WALK 2
+#define SESSION_CODE_WORKOUT 3  // Open Workout
+#define SESSION_CODE_SLEEP 4
 
 typedef struct {
   uint32_t start;
   uint16_t minutes;
-  uint8_t code;  // 1 = run, 2 = walk, 3 = open workout
+  uint8_t code;  // see SESSION_CODE_*
   uint8_t reserved;
 } CachedSession;
 

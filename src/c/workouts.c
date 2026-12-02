@@ -25,6 +25,9 @@ int workouts_load(Workout *out, int max, WorkoutState state) {
   int count = 0;
   for (int i = 0; i < total && count < max; i++) {
     const CachedSession *s = &sessions[i];
+    if (s->code == SESSION_CODE_SLEEP) {
+      continue;
+    }
     if ((time_t)s->start < oldest || s->minutes * 60 < WORKOUT_MIN_SECONDS) {
       continue;
     }

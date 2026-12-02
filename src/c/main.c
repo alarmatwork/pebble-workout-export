@@ -535,7 +535,14 @@ static void prv_push_list_window(WorkoutList *list) {
   window_stack_push(list->window, true);
 }
 
+static bool s_sleep_sent;
+
 static void prv_on_settings(void) {
+  // The phone sends settings every time the app starts; sleep goes once per run.
+  if (settings_get()->sync_sleep && !s_sleep_sent && !DEMO_MODE) {
+    s_sleep_sent = true;
+    comm_send_sleep();
+  }
   // Settings can change which workouts are listed.
   if (s_new_list.menu) {
     prv_reload_workouts();

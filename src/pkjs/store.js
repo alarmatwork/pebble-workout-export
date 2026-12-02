@@ -13,7 +13,8 @@ var DEFAULT_SETTINGS = {
   favorites: ['Run', 'Walk', 'Ride', 'Hike', 'WeightTraining', 'Workout'],
   defaults: { run: 'Run', walk: 'Walk', workout: 'Workout' },
   hideAutoWalks: false,
-  showExported: false
+  showExported: false,
+  syncSleep: false
 };
 
 function read(key) {

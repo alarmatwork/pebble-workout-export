@@ -16,6 +16,7 @@ typedef struct {
   bool strava_connected;
   bool hide_auto_walks;    // hide walks Pebble Health detected on its own
   bool show_exported;      // also list workouts that were already exported
+  bool sync_sleep;         // send sleep to the phone (for intervals.icu)
 } Settings;
 
 void settings_load(void);

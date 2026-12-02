@@ -12,6 +12,7 @@ var SPORTS = require('./sport_types.json');
 var CMD_BEGIN = 1;
 var CMD_CHUNK = 2;
 var CMD_END = 3;
+var CMD_SLEEP = 4;
 var STATUS_PROGRESS = 1;
 var STATUS_DONE = 2;
 var STATUS_ERROR = 3;
@@ -80,6 +81,7 @@ function sendSettings() {
     DefaultWorkout: settings.defaults.workout,
     HideAutoWalks: settings.hideAutoWalks ? 1 : 0,
     ShowExported: settings.showExported ? 1 : 0,
+    SyncSleep: sleepReady(settings) ? 1 : 0,
     StravaConnected: isConnected(settings, tokens) ? 1 : 0
   });
 }
@@ -116,6 +118,9 @@ function handleWatchMessage(payload) {
         pending.heartRates[payload.ChunkOffset + i] = hr[i];
         pending.steps[payload.ChunkOffset + i] = steps[i] || 0;
       }
+      break;
+    case CMD_SLEEP:
+      syncSleep(payload.SleepData || []);
       break;
     case CMD_END:
       if (pending) {
@@ -183,6 +188,70 @@ function uploadWorkout(workout) {
   next(0);
 }
 
+// --- Sleep -------------------------------------------------------------------
+
+function sleepReady(settings) {
+  return !!(settings.syncSleep && settings.destinations.intervals && settings.intervalsApiKey);
+}
+
+function readUint32(bytes, offset) {
+  return (bytes[offset] | (bytes[offset + 1] << 8) | (bytes[offset + 2] << 16)) +
+    bytes[offset + 3] * 16777216;
+}
+
+// SleepDay records from the watch (src/c/sleep.h), 16 bytes each.
+function decodeSleep(bytes) {
+  var days = [];
+  for (var offset = 0; offset + 16 <= bytes.length; offset += 16) {
+    var date = String(readUint32(bytes, offset));
+    days.push({
+      id: date.slice(0, 4) + '-' + date.slice(4, 6) + '-' + date.slice(6, 8),
+      sleepSecs: readUint32(bytes, offset + 4),
+      restfulSecs: readUint32(bytes, offset + 8),
+      avgSleepingHR: bytes[offset + 12]
+    });
+  }
+  return days;
+}
+
+// Sends nights that are new or changed since the last sync to intervals.icu.
+function syncSleep(bytes) {
+  var settings = store.getSettings();
+  if (!sleepReady(settings)) {
+    return;
+  }
+  var sent = store.read('sleepSent') || {};
+  var records = [];
+  decodeSleep(bytes).forEach(function (day) {
+    if (!day.sleepSecs) {
+      return;
+    }
+    var record = { id: day.id, sleepSecs: day.sleepSecs };
+    if (day.avgSleepingHR) {
+      record.avgSleepingHR = day.avgSleepingHR;
+    }
+    var signature = record.sleepSecs + '/' + (record.avgSleepingHR || 0);
+    if (sent[day.id] !== signature) {
+      records.push({ record: record, signature: signature });
+    }
+  });
+  if (!records.length) {
+    return;
+  }
+  intervals.updateWellness(settings.intervalsApiKey, records.map(function (r) { return r.record; }), function (err) {
+    if (err) {
+      console.log('Sleep sync failed: ' + err.message);
+      return;
+    }
+    records.forEach(function (r) { sent[r.record.id] = r.signature; });
+    // Keep the last 40 days.
+    Object.keys(sent).sort().slice(0, -40).forEach(function (id) { delete sent[id]; });
+    store.write('sleepSent', sent);
+    store.write('lastSleepSync', { at: Date.now(), nights: records.length });
+    console.log('Sleep synced: ' + records.length + ' night(s).');
+  });
+}
+
 // --- Settings page ----------------------------------------------------------
 
 function randomNonce() {
@@ -203,6 +272,9 @@ function applySettings(update) {
   }
   if (update.hideAutoWalks !== undefined) {
     settings.hideAutoWalks = !!update.hideAutoWalks;
+  }
+  if (update.syncSleep !== undefined) {
+    settings.syncSleep = !!update.syncSleep;
   }
   if (update.showExported !== undefined) {
     settings.showExported = !!update.showExported;
@@ -283,7 +355,8 @@ Pebble.addEventListener('showConfiguration', function () {
     favorites: settings.favorites,
     defaults: settings.defaults,
     hideAutoWalks: settings.hideAutoWalks,
-    showExported: settings.showExported
+    showExported: settings.showExported,
+    syncSleep: settings.syncSleep
   };
   Pebble.openURL(configPage.build({
     sports: SPORTS,
@@ -292,6 +365,7 @@ Pebble.addEventListener('showConfiguration', function () {
     hasIntervalsKey: !!settings.intervalsApiKey,
     connected: !!(tokens && tokens.refreshToken),
     athlete: tokens && tokens.athlete,
+    lastSleepSync: store.read('lastSleepSync'),
     nonce: nonce,
     scope: strava.SCOPE
   }));

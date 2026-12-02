@@ -1,10 +1,12 @@
 #include "comm.h"
 #include "settings.h"
 #include "sports.h"
+#include "sleep.h"
 
 #define CMD_BEGIN 1
 #define CMD_CHUNK 2
 #define CMD_END 3
+#define CMD_SLEEP 4
 
 #define CHUNK_MINUTES 120
 #define MAX_RETRIES 3
@@ -170,6 +172,10 @@ static void prv_inbox_received(DictionaryIterator *iter, void *context) {
     if (hide_walks) {
       settings->hide_auto_walks = hide_walks->value->int32 != 0;
     }
+    Tuple *sync_sleep = dict_find(iter, MESSAGE_KEY_SyncSleep);
+    if (sync_sleep) {
+      settings->sync_sleep = sync_sleep->value->int32 != 0;
+    }
     Tuple *show_exported = dict_find(iter, MESSAGE_KEY_ShowExported);
     if (show_exported) {
       settings->show_exported = show_exported->value->int32 != 0;
@@ -225,6 +231,32 @@ bool comm_start_upload(const Workout *workout, const char *sport_id, CommStatusH
   prv_report("Sending to phone...");
   prv_send_next();
   return true;
+}
+
+static int s_sleep_attempts;
+
+static void prv_send_sleep_cb(void *context) {
+  comm_send_sleep();
+}
+
+void comm_send_sleep(void) {
+  SleepDay days[SLEEP_SYNC_DAYS];
+  int count = sleep_collect(days, SLEEP_SYNC_DAYS);
+  if (count == 0) {
+    return;
+  }
+  // Never interrupt a workout upload; it shares the outbox.
+  bool busy = s_upload.phase != PhaseIdle && s_upload.phase != PhaseWaiting;
+  DictionaryIterator *iter;
+  if (busy || app_message_outbox_begin(&iter) != APP_MSG_OK) {
+    if (++s_sleep_attempts <= 5) {
+      app_timer_register(2000, prv_send_sleep_cb, NULL);
+    }
+    return;
+  }
+  dict_write_int32(iter, MESSAGE_KEY_Command, CMD_SLEEP);
+  dict_write_data(iter, MESSAGE_KEY_SleepData, (const uint8_t *)days, count * sizeof(SleepDay));
+  app_message_outbox_send();
 }
 
 void comm_cancel_upload(void) {

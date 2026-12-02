@@ -84,4 +84,15 @@ function upload(apiKey, workout, name, onProgress, callback) {
   });
 }
 
-module.exports = { verify: verify, upload: upload, intervalsType: intervalsType };
+// Writes wellness records ({ id: 'YYYY-MM-DD', sleepSecs, ... }). intervals.icu
+// changes only the fields sent. callback(err)
+function updateWellness(apiKey, records, callback) {
+  http.request('PUT', API + '/athlete/0/wellness-bulk', {
+    headers: { Authorization: authHeader(apiKey), 'Content-Type': 'application/json' },
+    body: JSON.stringify(records)
+  }, function (err) {
+    callback(err ? describe(err) : null);
+  });
+}
+
+module.exports = { verify: verify, upload: upload, updateWellness: updateWellness, intervalsType: intervalsType };

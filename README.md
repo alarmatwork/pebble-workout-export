@@ -62,6 +62,16 @@ pebble install --phone <your phone's IP>   # or open build/*.pbw on the phone
 intervals.icu uses the same sport type names as Strava. Types it doesn't know
 (Basketball, Cricket, Dance, Physical Therapy, Volleyball) are saved as "Other".
 
+### Sleep
+
+Check **Upload sleep** in the intervals.icu section of the settings. Each time
+you open the app on the watch, the last 7 nights go to intervals.icu's
+wellness data: sleep time and average heart rate while asleep. A night counts
+toward the day you wake up, as on the watch. Only new or changed nights are
+sent, and intervals.icu changes only those two fields, so anything else in
+your wellness data stays. If another service (Garmin, Oura, …) also sends
+sleep to intervals.icu, the two overwrite each other.
+
 ## Setup with Strava
 
 Strava only serves API apps whose owner has an **active Strava subscription**.
@@ -122,7 +132,8 @@ Heart rate is one reading per minute, because that is what Pebble Health stores.
 | `src/c/comm.c` | Sends workout data to the phone, receives settings and status |
 | `src/c/ui.c` | Menu drawing with larger fonts |
 | `src/c/settings.c` | Favorites and defaults cached on the watch |
-| `src/common/session_cache.c` | Keeps workouts after the watch drops them at midnight |
+| `src/common/session_cache.c` | Keeps workouts and sleep sessions after the watch drops them at midnight |
+| `src/c/sleep.c` | Nightly sleep totals and average heart rate while asleep |
 | `worker_src/c/worker.c` | Background worker that fills the session cache |
 | `src/pkjs/index.js` | Phone side: message handling, settings, upload flow |
 | `src/pkjs/intervals.js` | intervals.icu upload |

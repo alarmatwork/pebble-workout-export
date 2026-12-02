@@ -101,6 +101,7 @@ var PAGE_SCRIPT = function () {
       defaults: { run: $('def-run').value, walk: $('def-walk').value, workout: $('def-workout').value },
       hideAutoWalks: $('hide-auto-walks').checked,
       showExported: $('show-exported').checked,
+      syncSleep: $('sync-sleep').checked,
       clientId: $('client-id').value.trim(),
       callbackUrl: $('callback-url').value.trim()
     };
@@ -138,6 +139,7 @@ var PAGE_SCRIPT = function () {
   fillSelect($('def-workout'), data.settings.defaults.workout);
   $('hide-auto-walks').checked = !!data.settings.hideAutoWalks;
   $('show-exported').checked = !!data.settings.showExported;
+  $('sync-sleep').checked = !!data.settings.syncSleep;
   $('client-id').value = data.settings.clientId;
   $('callback-url').value = data.settings.callbackUrl;
   if (data.hasSecret) $('client-secret').placeholder = 'Saved (leave empty to keep)';
@@ -246,6 +248,11 @@ function build(options) {
       '<label for="intervals-key">API key</label>' +
       '<input id="intervals-key" autocomplete="off" autocapitalize="off" spellcheck="false">';
 
+  var last = options.lastSleepSync;
+  var lastSleep = last && last.at
+    ? ' Last sent ' + escapeHtml(new Date(last.at).toLocaleString()) + '.'
+    : '';
+
   var config = {
     sports: options.sports,
     settings: options.settings,
@@ -265,7 +272,10 @@ function build(options) {
     '<span class="muted">(needs a Strava subscription)</span></label>' +
     '<p class="muted">Each workout goes to every service you check and set up below.</p>' +
     '<p class="muted" id="no-destination">Check at least one service.</p></section>' +
-    '<section id="intervals-only"><h2>intervals.icu</h2>' + intervalsAccount + '</section>' +
+    '<section id="intervals-only"><h2>intervals.icu</h2>' + intervalsAccount +
+    '<label class="choice"><input type="checkbox" id="sync-sleep"> Upload sleep</label>' +
+    '<p class="muted">When you open the app on the watch, sleep time and average heart rate while ' +
+    'asleep from the last 7 nights go to your intervals.icu wellness data.' + lastSleep + '</p></section>' +
     '<div id="strava-only"><section><h2>Strava account</h2>' + account + '</section></div>' +
     '<section><h2>Favorite sport types</h2>' +
     '<p class="muted">Shown on the watch in this order.</p><ul id="favorites"></ul></section>' +
